@@ -7,7 +7,16 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true
   },
-  "include": ["agent/**/*.ts", "evals/**/*.ts"]
+  "include": [
+    "agents/**/*.ts",
+    "core/**/*.ts",
+    "tests/**/*.ts",
+    "scripts/**/*.ts",
+    "vercel.ts",
+    "vitest.config.ts"
+  ]
 }

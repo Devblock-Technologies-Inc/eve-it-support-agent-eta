@@ -12,3 +12,8 @@ dist
 
 .vercel
 .env*
+!.env.example
+
+# Local development data (uploads fallback, test artifacts)
+.data
+coverage
