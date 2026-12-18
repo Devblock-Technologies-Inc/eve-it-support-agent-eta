@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { UIMessage } from "ai";
 import { ArrowDownIcon, DownloadIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom> & {
@@ -197,6 +197,10 @@ export const ConversationEmptyState = ({
   </div>
 );
 
+const subscribeToNothing = () => () => {};
+const isClient = () => true;
+const isServer = () => false;
+
 export type ConversationScrollButtonProps = ComponentProps<typeof Button>;
 
 export const ConversationScrollButton = ({
@@ -204,9 +208,8 @@ export const ConversationScrollButton = ({
   ...props
 }: ConversationScrollButtonProps) => {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => setIsReady(true), []);
+  // false during SSR and hydration, true afterwards, without a setState-in-effect render.
+  const isReady = useSyncExternalStore(subscribeToNothing, isClient, isServer);
 
   const handleScrollToBottom = useCallback(() => {
     scrollToBottom();

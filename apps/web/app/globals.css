@@ -21,6 +21,22 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -35,8 +51,8 @@
 
 :root {
   color-scheme: light;
-  /* Soft neutral page with white elevated surfaces so cards/composer pop. */
-  --background: oklch(0.971 0 0);
+  /* Neutral page plane with white elevated surfaces. */
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.16 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.16 0 0);
@@ -44,17 +60,38 @@
   --popover-foreground: oklch(0.16 0 0);
   --primary: oklch(0.19 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.94 0 0);
+  --secondary: oklch(0.955 0 0);
   --secondary-foreground: oklch(0.19 0 0);
-  --muted: oklch(0.94 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: oklch(0.94 0 0);
+  --muted: oklch(0.955 0 0);
+  /* Raised from 0.6 to meet WCAG AA (4.5:1) for small text on white and on the page. */
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.955 0 0);
   --accent-foreground: oklch(0.19 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.916 0 0);
-  --input: oklch(0.916 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.905 0 0);
   --ring: oklch(0.708 0 0);
   --radius: 0.625rem;
+  --sidebar: oklch(0.975 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+
+  /* Status (reserved for state; always paired with an icon and a label). */
+  --success: #0aac23;
+  --success-foreground: #006c10;
+  --warning: #fbb315;
+  --warning-foreground: #8a5a00;
+  --danger: #dc3c3d;
+  --danger-foreground: #b42324;
+  --info: #257de0;
+  --info-foreground: #1b64be;
+
+  /* Validated categorical chart palette (fixed order) and chart chrome. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-grid: #ececec;
+  --chart-axis: #c2c2c2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -62,7 +99,7 @@
     color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: oklch(0.195 0 0);
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
@@ -71,13 +108,31 @@
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
+    --muted-foreground: oklch(0.72 0 0);
     --accent: oklch(0.269 0 0);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
+    --sidebar: oklch(0.165 0 0);
+    --sidebar-border: oklch(1 0 0 / 8%);
+
+    --success: #0aac23;
+    --success-foreground: #53c556;
+    --warning: #fbb315;
+    --warning-foreground: #fbb315;
+    --danger: #eb6263;
+    --danger-foreground: #f08a8b;
+    --info: #338ced;
+    --info-foreground: #6aabf1;
+
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-grid: #2c2c2c;
+    --chart-axis: #474747;
   }
 }
 
@@ -98,10 +153,13 @@ body {
   font-family: var(--font-sans);
 }
 
-button,
-input,
-textarea {
-  font: inherit;
+/* In the base layer so Tailwind utilities (text-xs, text-sm…) still size controls. */
+@layer base {
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
 }
 
 /*
@@ -190,4 +248,20 @@ textarea {
 @utility shimmer-none {
   --shimmer-image: none;
   --shimmer-text-fill: currentColor;
+}
+
+/* Numeric columns align; large standalone figures keep proportional digits. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

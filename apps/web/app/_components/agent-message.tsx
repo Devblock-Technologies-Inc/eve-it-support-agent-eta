@@ -74,6 +74,16 @@ export function AgentMessage({
       data-optimistic={message.metadata?.optimistic ? "true" : undefined}
       from={message.role}
     >
+      {message.role === "assistant" ? (
+        <div className="flex items-center gap-2 text-muted-foreground text-xs">
+          <span className="flex size-5 items-center justify-center rounded-md border bg-card text-foreground">
+            <BotIcon aria-hidden="true" className="size-3" />
+          </span>
+          <span className="font-medium text-foreground">IT Support Agent</span>
+        </div>
+      ) : (
+        <span className="sr-only">You said:</span>
+      )}
       <MessageContent>
         {blocksOf(message.parts, asks).map((block, index) =>
           Array.isArray(block) ? (
@@ -446,6 +456,8 @@ function AttachmentPart({ part }: { readonly part: EveFilePart }) {
   const body = (
     <span className="flex max-w-sm items-center gap-3 rounded-xl border bg-card p-3 text-sm">
       {isImage ? (
+        // Attachment previews use arbitrary data/blob URLs that next/image cannot optimize.
+        // eslint-disable-next-line @next/next/no-img-element
         <img alt={label} className="size-12 shrink-0 rounded-sm object-cover" src={part.url} />
       ) : (
         <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">

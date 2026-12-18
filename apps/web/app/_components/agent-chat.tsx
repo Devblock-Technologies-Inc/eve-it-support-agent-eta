@@ -11,13 +11,21 @@ import {
   type Activity,
 } from "eve/events";
 import { useEveAgent } from "eve/react";
-import { AlertCircleIcon, BrainIcon, PlusIcon, SquareIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  AlertCircleIcon,
+  BrainIcon,
+  CheckIcon,
+  CopyIcon,
+  PlusIcon,
+  SquareIcon,
+} from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
-  ConversationTopFade,
 } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
 import {
@@ -29,13 +37,14 @@ import {
   usePromptInputAttachments,
 } from "@/components/ai-elements/prompt-input";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
 import { cn } from "@/lib/utils";
 import { AgentMessage } from "./agent-message";
+import { ExamplePrompts, FollowUpSuggestions } from "./example-prompts";
 import { WEB_CHAT_AGENT } from "@/app/eve-agent";
 
-const DEFAULT_AGENT_NAME = "eve-agent";
-const AGENT_NAME = WEB_CHAT_AGENT ?? DEFAULT_AGENT_NAME;
+export const AGENT_DISPLAY_NAME = "IT Support Agent";
 
 export function AgentChat({
   sessionId,
@@ -153,11 +162,12 @@ export function AgentChat({
   };
 
   const composer = (
-    <PromptInput onSubmit={handleSubmit}>
+    <PromptInput onSubmit={handleSubmit} className="shadow-sm">
       <PromptInputTextarea
+        aria-label="Message the IT Support Agent"
         disabled={isResuming}
         onChange={(event) => setHasInputText(event.currentTarget.value.trim().length > 0)}
-        placeholder="Send a message…"
+        placeholder="Describe an incident or ask about a system…"
       />
       <ComposerAction
         hasInputText={hasInputText}
@@ -168,72 +178,112 @@ export function AgentChat({
     </PromptInput>
   );
 
+  const status = isResuming ? "resuming" : isBusy || turnOpen ? "working" : "ready";
+
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      {showConversationLayout ? (
-        <ChatHeader canStartNewChat={activeSessionId !== undefined} />
-      ) : null}
+    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col lg:h-dvh">
+      <ChatHeader
+        canStartNewChat={activeSessionId !== undefined}
+        sessionId={activeSessionId}
+        status={status}
+      />
 
       {showConversationLayout ? (
-        <Conversation
-          className="min-h-0 flex-1"
-          initial={sessionId === undefined ? undefined : false}
-          resize={activeSessionId === undefined ? "smooth" : "instant"}
-          scrollRestorationKey={
-            isEmpty || activeSessionId === undefined
-              ? undefined
-              : `eve:web-chat-scroll:${activeSessionId}`
-          }
-        >
-          <ConversationTopFade className="top-14" />
-          <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-4 pt-20 pb-36 sm:px-6">
-            {agent.messages.map((message) =>
-              showPendingThinking &&
-              isPendingAssistantShell &&
-              message.id === lastMessage.id ? null : (
-                <AgentMessage
-                  canRespond={canRespond}
-                  key={message.id}
-                  message={message}
-                  questionsFor={questionsFor}
-                  view={agent.view}
-                  onAnswers={async (answers) => {
-                    setCancellationError(undefined);
-                    await agent.respond(answers).catch((cause: unknown) => {
-                      if (SessionNotActiveError.is(cause) && cause.code === "session_not_active") {
-                        setEndedSessionId(activeSessionId ?? "");
-                      }
-                      setCancellationError(
-                        cause instanceof Error ? cause.message : "Unable to submit the answer.",
-                      );
-                    });
-                  }}
-                />
-              ),
-            )}
-            {showPendingThinking ? <PendingActivity activity={now} /> : null}
-            {errorMessage ? <ErrorMessage message={errorMessage} /> : null}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
-      ) : null}
-
-      <div
-        className={cn(
-          "mx-auto w-full px-4 sm:px-6",
-          showConversationLayout
-            ? "fixed bottom-0 left-1/2 z-20 max-w-3xl -translate-x-1/2 bg-gradient-to-t from-background via-background to-transparent pt-4 pb-6"
-            : "flex max-w-xl flex-1 flex-col items-center justify-center gap-8 pb-[10vh]",
-        )}
-      >
-        {showConversationLayout ? null : (
-          <div className="flex flex-col items-center gap-3 text-center">
-            <h1 className="font-medium text-5xl tracking-tighter">{AGENT_NAME}</h1>
+        <>
+          <Conversation
+            className="min-h-0 flex-1"
+            initial={sessionId === undefined ? undefined : false}
+            resize={activeSessionId === undefined ? "smooth" : "instant"}
+            scrollRestorationKey={
+              isEmpty || activeSessionId === undefined
+                ? undefined
+                : `eve:web-chat-scroll:${activeSessionId}`
+            }
+          >
+            <ConversationContent className="mx-auto w-full max-w-3xl gap-7 px-4 pt-8 pb-10 sm:px-6">
+              {isResuming && isEmpty ? <ResumingNotice /> : null}
+              {agent.messages.map((message) =>
+                showPendingThinking &&
+                isPendingAssistantShell &&
+                message.id === lastMessage.id ? null : (
+                  <AgentMessage
+                    canRespond={canRespond}
+                    key={message.id}
+                    message={message}
+                    questionsFor={questionsFor}
+                    view={agent.view}
+                    onAnswers={async (answers) => {
+                      setCancellationError(undefined);
+                      await agent.respond(answers).catch((cause: unknown) => {
+                        if (SessionNotActiveError.is(cause) && cause.code === "session_not_active") {
+                          setEndedSessionId(activeSessionId ?? "");
+                        }
+                        setCancellationError(
+                          cause instanceof Error ? cause.message : "Unable to submit the answer.",
+                        );
+                      });
+                    }}
+                  />
+                ),
+              )}
+              {showPendingThinking ? <PendingActivity activity={now} /> : null}
+              {errorMessage ? <ErrorMessage message={errorMessage} /> : null}
+            </ConversationContent>
+            <ConversationScrollButton />
+          </Conversation>
+          <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-4 pt-2 pb-4 sm:px-6">
+            <div className="mx-auto w-full max-w-3xl">
+              {!isEmpty && !isBusy && !turnOpen && !isResuming ? (
+                <FollowUpSuggestions onSelect={(prompt) => void handleSubmit({ text: prompt, files: [] })} />
+              ) : null}
+              {composer}
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                System status comes from simulated monitoring data. The agent never changes production systems without
+                approval.
+              </p>
+            </div>
           </div>
-        )}
-        <div className="w-full">{composer}</div>
+        </>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 lg:py-16">
+            <EmptyStateHero />
+            <div>{composer}</div>
+            <ExamplePrompts
+              disabled={isResuming}
+              onSelect={(prompt) => void handleSubmit({ text: prompt, files: [] })}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EmptyStateHero() {
+  return (
+    <div className="flex flex-col gap-4">
+      <span className="flex size-11 items-center justify-center rounded-xl border bg-card shadow-xs">
+        <ActivityIcon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="space-y-2">
+        <h1 className="font-semibold text-3xl tracking-tight">How can I help with your IT issue?</h1>
+        <p className="max-w-2xl text-muted-foreground">
+          The IT Support Agent triages incidents end to end: it checks system status with its tools, applies the
+          incident triage procedure, delegates database problems to a specialist agent, and recommends escalation.
+          Conversations are durable — refresh the page and pick up where you left off.
+        </p>
       </div>
-    </main>
+    </div>
+  );
+}
+
+function ResumingNotice() {
+  return (
+    <div className="flex items-center gap-2 text-muted-foreground text-sm" role="status">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse" />
+      Restoring the conversation…
+    </div>
   );
 }
 
@@ -286,22 +336,83 @@ function ErrorMessage({ message }: { readonly message: string }) {
   );
 }
 
-function ChatHeader({ canStartNewChat }: { readonly canStartNewChat: boolean }) {
+const STATUS_LABEL = { ready: "Ready", working: "Working", resuming: "Resuming" } as const;
+
+function ChatHeader({
+  canStartNewChat,
+  sessionId,
+  status,
+}: {
+  readonly canStartNewChat: boolean;
+  readonly sessionId: string | undefined;
+  readonly status: keyof typeof STATUS_LABEL;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copySessionId = () => {
+    if (sessionId === undefined) return;
+    void navigator.clipboard.writeText(sessionId).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
   return (
-    <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 h-14">
-      <div className="relative mx-auto flex h-full w-full max-w-3xl items-center justify-center bg-background px-24">
-        <span className="truncate text-muted-foreground text-sm">{AGENT_NAME}</span>
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-medium text-sm">
+            {AGENT_DISPLAY_NAME}
+            <span className="inline-flex items-center gap-1.5 font-normal text-muted-foreground text-xs" role="status">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  status === "ready" ? "bg-success" : "bg-info motion-safe:animate-pulse",
+                )}
+              />
+              {STATUS_LABEL[status]}
+            </span>
+          </p>
+          <p className="truncate text-muted-foreground text-xs">eve agent · it-support · tools, skills, subagents</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5">
+        {sessionId !== undefined ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                aria-label="Copy session ID"
+                className="hidden font-mono text-muted-foreground text-xs sm:inline-flex"
+                onClick={copySessionId}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                {copied ? <CheckIcon /> : <CopyIcon />}
+                {sessionId.slice(0, 10)}…
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Durable session ID. Reloading this page resumes the conversation.</TooltipContent>
+          </Tooltip>
+        ) : null}
+        <Button asChild className="hidden md:inline-flex" size="sm" variant="ghost">
+          <Link href="/observability">
+            <ActivityIcon />
+            Observability
+          </Link>
+        </Button>
         {canStartNewChat ? (
           <Button
-            aria-label="Start a new chat"
-            className="pointer-events-auto fixed top-3 right-6 pr-4"
+            aria-label="Start a new conversation"
+            // A full navigation intentionally resets the eve session store for a fresh conversation.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             onClick={() => window.location.assign("/s")}
             size="sm"
             type="button"
-            variant="ghost"
+            variant="outline"
           >
             <PlusIcon className="size-4" />
-            <span className="hidden font-normal text-sm sm:inline">New chat</span>
+            <span className="hidden sm:inline">New conversation</span>
           </Button>
         ) : null}
       </div>
