@@ -1,0 +1,25 @@
+# Local Postgres for development and integration tests.
+#   npm run db:up
+#   export DATABASE_URL=postgres://postgres:postgres@localhost:54329/it_support_agent
+#   export TEST_DATABASE_URL=postgres://postgres:postgres@localhost:54329/it_support_agent_test
+# Deployments use a managed Postgres (for example Neon from the Vercel Marketplace) instead.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: it_support_agent
+    ports:
+      - "54329:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./scripts/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d it_support_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
